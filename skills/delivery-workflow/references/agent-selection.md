@@ -12,8 +12,41 @@
 
 ## 项目配置格式
 
-默认配置已独立保存为 [agents.yaml](../agents.yaml)，直接编辑该文件即可修改 CLI、模型和开发／测试／调查／复核的首选、备用；这里不再复制一份配置，避免内容不同步。
+默认配置已独立保存为 [agents.yaml](../agents.yaml)，直接编辑该文件即可修改 CLI、模型和开发／测试／调查／复核的首选、备用；以下仅展示 `selection` 的填写示意（`<actual-model-id>`、`<platform-model-id>` 为占位符，请替换为实际可用型号）。`fallback` 为有序列表，支持混用多个不同 `agent`（包括 `builtin` 和本地 CLI）的不同 `model`：
 
+```yaml
+selection:
+  development:
+    primary:
+      agent: codex
+      model: <actual-model-id>
+    fallback:
+      - agent: claude
+        model: <actual-model-id>
+      - agent: builtin
+        model: <platform-model-id>
+  testing:
+    primary:
+      agent: claude
+      model: <actual-model-id>
+    fallback:
+      - agent: codex
+        model: <actual-model-id>
+  search:
+    primary:
+      agent: gemini
+      model: <actual-model-id>
+    fallback:
+      - agent: codex
+        model: <actual-model-id>
+  review:
+    primary:
+      agent: claude
+      model: <actual-model-id>
+    fallback:
+      - agent: gemini
+        model: <actual-model-id>
+```
 
 `models: auto` 表示主 agent 运行时核对，不表示 CLI 支持名为 auto 的参数。也可填明确模型 ID 列表；配置仅限制候选，不证明模型权限。`primary` 填 `{agent: 候选ID, model: 实际模型ID}`，`fallback` 为同结构的有序列表；空列表表示无自动备用。首选为 null 表示尚未选择。自动选择的授权范围和预算记入本需求交接记录，不以空值推定授权。
 
