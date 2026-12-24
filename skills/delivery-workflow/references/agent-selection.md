@@ -2,7 +2,7 @@
 
 本配置由执行本 skill 的主 agent 读取，不是各 CLI 原生配置，也不是自动调度程序。默认不执行额外模型探测。
 
-本文件与 [agents.yaml](../agents.yaml) 也是 evidence-research 的共享配置来源，不另建研究专用配置文件。`selection.development` 用于开发，`selection.testing` 用于测试，`selection.search` 用于研究调查，`selection.review` 用于研究的独立复核（不是代替主 agent 的代码 Review）。search 和 review 分别配置首选 agent、模型与有序备用，由不同 agent 会话执行；各角色选择不自动互相继承。旧配置缺少某个研究角色时，该角色视为首选未选、备用为空，不影响已有开发/测试选择。
+本文件与 [agents.yaml](../agents.yaml) 也是 evidence-research 的共享配置来源，不另建研究专用配置文件。`selection.development` 用于开发，`selection.testing` 用于测试，`selection.search` 用于研究调查，`selection.review` 用于研究和设计的通用独立审查选择（不是代替主 agent 的代码 Review）。search 和 review 分别配置首选 agent、模型与有序备用，由不同 agent 会话执行；各角色选择不自动互相继承。旧配置缺少某个研究角色时，该角色视为首选未选、备用为空，不影响已有开发/测试选择。
 
 ## 配置读取
 
@@ -67,3 +67,9 @@ CLI 的 `command` 是单个可执行命令名或路径，不含参数、管道�
 候选表使用 [交接契约](handoff-contracts.md) 的格式。内置模型和本地 CLI＋模型放在同一表中，标注待运行验证、已验证或不可用及成本是否核实。选择后只按已确认顺序处理服务故障，超出范围或所有候选不可用时报告。
 
 研究任务在对应角色首次派工前，分别使用 `selection.search`、`selection.review` 的有效选择或已授权自动选择，不要求先进入开发阶段。已有各角色选择分别复用，不重复询问；review 缺失时不能自动套用 search。若本轮只调查，不因 review 未选择阻塞调查；需独立复核时再补齐其选择。研究缺少默认配置来源时，优先由用户指定现有完整配置；未解决前继续不依赖派工的研究，不生成第二份默认名单。
+
+## 可选设计审查
+
+`delivery.design_review.enabled` 仅接受布尔值，缺省 false。优先级为当前明确指令、项目配置、用户配置、内置 agents.yaml；缺项继承，显式 null、字符串或数字报字段错误，仅暂停依赖该判定的环节。关闭时不要求选择或探测；大型跨域、复杂迁移可建议，未答复仍关闭。当前明确跳过优先。
+
+启用时复用 `selection.review` 的首选与有序备用，但研究和设计分别核对授权、预算及材料，使用独立会话，不继承数据权限。缺选择时按统一候选机制补齐；全部不可用报告阻塞，不静默跳过。审查范围、时机和退出按 [流程](../SKILL.md) 执行。

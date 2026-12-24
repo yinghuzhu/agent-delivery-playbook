@@ -12,7 +12,7 @@ Requires Git, curl, and a POSIX shell on macOS, Linux, or Windows through WSL / 
 curl -fsSL https://raw.githubusercontent.com/yinghuzhu/agent-delivery-playbook/main/scripts/bootstrap.sh -o /tmp/agent-delivery-playbook-bootstrap.sh && sh /tmp/agent-delivery-playbook-bootstrap.sh install --agent shared
 ```
 
-Use `--agent shared|codex|claude` to select the shared skills directory or a tool-specific directory. For other tools that support SKILL.md, provide `--dest`. Automatic discovery depends on the target tool. The installer clones into `${XDG_DATA_HOME:-~/.local/share}/agent-delivery-playbook` and creates symbolic links for all five complete skills. Existing entries from another source stop installation; they are not overwritten.
+Use `--agent shared|codex|claude` to select the shared skills directory or a tool-specific directory. For other tools that support SKILL.md, provide `--dest`. Automatic discovery depends on the target tool. The installer clones into `${XDG_DATA_HOME:-~/.local/share}/agent-delivery-playbook` and creates symbolic links for all six complete skills. Existing entries from another source stop installation; they are not overwritten.
 
 By default, installation selects the latest annotated `YYYYMMDDNN` release tag. It stops if no release exists, without falling back to a branch. The bootstrap downloads the installer from the latest release tag. Use `--ref` to pin a tag or commit; pinned installations do not update automatically. Use `--ref develop` to follow development. `--source` reuses a local repository, and `--checkout` sets the clone location. Moving or deleting the checkout breaks its links.
 
@@ -31,16 +31,31 @@ The release channel advances to a newer release tag only when its history descen
 ## Rules and skills
 
 - `AGENTS.md`: review and merge into the target project manually; the installer does not overwrite global rules.
+- `requirements-analysis`: business discovery, historical documents, and human confirmation.
 - `delivery-workflow`: design, development, review, independent testing, and human acceptance.
 - `acceptance-qa`: business acceptance and related regression testing.
 - `bug-record`: traceable defect records.
 - `root-cause-investigation`: evidence-based troubleshooting.
 - `release-delivery`: artifacts, releases, verification, and rollback.
 
-Research skill draft: [evidence-research](skills/evidence-research/SKILL.md), with exploration and targeted research modes; see the [review report and test cases](docs/skill-reviews/2026-11-06-evidence-research/review-report.md). This draft is not in the installer list and is not one of the five skills installed by default.
+Research skill draft: [evidence-research](skills/evidence-research/SKILL.md), with exploration and targeted research modes; see the [review report and test cases](docs/skill-reviews/2026-11-06-evidence-research/review-report.md). This draft is not in the installer list and is not one of the six skills installed by default.
 
 All roles follow project authorization. Installation does not authorize commits, pushes, deployments, or external notifications. Model availability must still be verified during actual task execution.
 
 ## Branches and releases
 
 Develop on `develop`, then merge validated changes into `main`. Publish an annotated `YYYYMMDDNN` tag on a verified commit. Creating and pushing release tags requires explicit human authorization. Published tags must not be moved or overwritten. Record the tag, commit SHA, changes, and verification results. Default installation and updates follow release tags rather than main HEAD.
+
+## Continuation and migration
+
+For an ordinary requirement or each subrequirement, the same lead agent normally continues from `requirements-analysis` to `delivery-workflow` in one session. A new session may resume from confirmed documents. Split larger work by business capability, dependencies, and independently testable value; the coordinator owns shared contracts and integration acceptance, while each subrequirement has separate confirmation and authorization.
+
+`delivery.design_review.enabled` defaults to `false` and accepts only a boolean. Explicit instructions override project, personal, and bundled configuration. When enabled, it uses the `selection.review` executor selection; research and design reviews require separate authorization and sessions.
+
+Updating the checkout does not automatically add links to existing installations. To add missing links, set `CHECKOUT` to the absolute path of the updated checkout and `DEST` to the absolute path of the existing skills directory, then run:
+
+```sh
+sh "${CHECKOUT:?}/scripts/install.sh" install --source "$CHECKOUT" --dest "${DEST:?}"
+```
+
+The installer preserves personal configuration and checks conflicts first. The research draft is not installed.

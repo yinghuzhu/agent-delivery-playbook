@@ -57,7 +57,7 @@ if [ "$action" = update ]; then
    ref=$(latest_release)
    [ -n "$ref" ] || { echo 'No annotated release tag found' >&2; exit 1; }
    previous=$(git -C "$checkout" config --local --get playbook.version)
-   [ "$ref" \> "$previous" ] || { echo "Already current: $previous ($old)"; exit 0; }
+   [ "$ref" \> "$previous" ] || { echo "Already current: $previous ($old)"; echo "To add missing skill links, explicitly rerun install with --source and --dest; see README."; exit 0; }
    git -C "$checkout" merge-base --is-ancestor HEAD "$ref^{commit}" || { echo 'Release history diverged; update stopped' >&2; exit 1; }
    git -C "$checkout" checkout --detach "$ref"
    git -C "$checkout" config --local playbook.version "$ref";;
@@ -67,7 +67,7 @@ if [ "$action" = update ]; then
   *) echo 'Pinned or unmanaged installation; automatic update disabled'; exit 0;;
  esac
  echo "Updated: $old -> $(git -C "$checkout" rev-parse HEAD)"
- echo 'Reload skills. User configuration was preserved.'
+ echo 'Reload skills. User configuration was preserved. To add missing skill links, explicitly rerun install with --source and --dest; see README.'
  exit 0
 fi
 if [ -z "$source_dir" ]; then
@@ -92,7 +92,7 @@ if [ -z "$source_dir" ]; then
  echo "Version: $ref ($(git -C "$checkout" rev-parse HEAD))"
 fi
 checkout=$(cd "$checkout" && pwd -P)
-names='delivery-workflow acceptance-qa bug-record root-cause-investigation release-delivery'
+names='delivery-workflow acceptance-qa bug-record root-cause-investigation release-delivery requirements-analysis'
 for name in $names; do
  [ -f "$checkout/skills/$name/SKILL.md" ] || { echo "Missing skill: $name" >&2; exit 1; }
  if [ -e "$dest/$name" ] || [ -L "$dest/$name" ]; then
