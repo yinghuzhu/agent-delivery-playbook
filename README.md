@@ -30,7 +30,24 @@ sh "${XDG_DATA_HOME:-$HOME/.local/share}/agent-delivery-playbook/scripts/install
 
 ## 规则与技能
 
-- `AGENTS.md`：人工审阅后合并到目标项目，安装器不覆盖全局规则。
+六个 Skill 自带工作流规则。项目和个人都没有 AGENTS.md 或规范库时也可以使用。安装器链接完整 Skill 目录，保留个人配置，不安装或改写 AGENTS.md。仓库根 AGENTS.md 仅指导本仓库维护。需要项目路由时，可选择性合并[简短示例](templates/AGENTS.example.md)并保留现有条款。
+
+### 可选工程规范
+
+同一事项依次使用本次指定、项目或模块指引、项目根 `agent-playbook.yaml` 的顶层 `standards`、项目根 `standards/` 和个人默认入口。配置示例（文件或目录由团队自定）：
+
+```yaml
+standards: docs/engineering
+```
+
+相对路径按配置文件所在目录解析。个人默认入口为 `${XDG_CONFIG_HOME:-$HOME/.config}/agent-playbook/standards/`。文件、目录及软链接均可，不要求索引或固定分类。Agent 按任务选读，安装器不解析 YAML。未提供规范时使用内置流程，显式路径失效时只暂停依赖项。详见[发现与交接规则](skills/delivery-workflow/references/standards-discovery.md)。
+
+单独复制 Skill 时保留整个目录。其他 Skill 可以按需使用已安装的 delivery-workflow 共享指引，独立使用时按各自入口的最小规则继续。完整工程交付仍需 delivery-workflow，执行开发、测试还需可用的执行者和相应授权。
+
+并存多个版本时，验证前先核实实际加载的 SKILL.md 路径。在仓库根运行 `sh tests/requirements-delivery.sh` 检查安装与随包资源。另按[行为用例](tests/standards.md)验证 Agent 的实际选择。
+
+### 默认安装清单
+
 - `requirements-analysis`：业务需求讨论、历史文档检索与人工确认。
 - `delivery-workflow`：设计、开发、Review、独立测试及人工验收。
 - `acceptance-qa`：业务验收及关联回归。

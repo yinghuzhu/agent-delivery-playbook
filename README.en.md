@@ -30,7 +30,24 @@ The release channel advances to a newer release tag only when its history descen
 
 ## Rules and skills
 
-- `AGENTS.md`: review and merge into the target project manually; the installer does not overwrite global rules.
+All six skills include their workflow rules. They work without personal or project AGENTS.md files or an external standards library. Installation links complete skill directories, preserves user configuration and leaves AGENTS.md untouched. The repository AGENTS.md applies to maintainers here. To add optional project routing, merge the relevant parts of the [example](templates/AGENTS.example.md) while retaining existing instructions.
+
+### Optional engineering standards
+
+For each topic, consult explicit user instructions, project or module guidance, the top-level `standards` path in the target project's `agent-playbook.yaml`, the project's `standards/` directory, then the personal default. A project can use a single entry such as
+
+```yaml
+standards: docs/engineering
+```
+
+Resolve relative paths from the configuration file. The personal default is `${XDG_CONFIG_HOME:-$HOME/.config}/agent-playbook/standards/`. Files, directories and symlinks work with any layout. Indexes are optional. The agent reads relevant sections on demand. The installer does not parse YAML. With no external standards, use the bundled workflow. If an explicit source fails, pause only dependent work. See [discovery and handoff](skills/delivery-workflow/references/standards-discovery.md).
+
+For individual use, copy the entire skill directory. Other skills can consult delivery-workflow when available and include local fallback instructions for their own tasks. Full delivery requires delivery-workflow, available executors and appropriate authorization.
+
+When multiple versions are present, verify the actual SKILL.md path before testing. Run `sh tests/requirements-delivery.sh` from the repository root to check installation and bundled resources. Use the [behavior cases](tests/standards.md) separately to verify the agent’s decisions.
+
+### Default installation
+
 - `requirements-analysis`: business discovery, historical documents, and human confirmation.
 - `delivery-workflow`: design, development, review, independent testing, and human acceptance.
 - `acceptance-qa`: business acceptance and related regression testing.
