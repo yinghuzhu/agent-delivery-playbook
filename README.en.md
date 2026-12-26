@@ -1,78 +1,124 @@
 # Agent Delivery Playbook
 
-English | [简体中文](README.md)
+[简体中文](README.md) · English · [Architecture and workflow](docs/architecture.en.md)
 
-Engineering delivery playbook and reusable skills for multi-agent collaboration, supporting built-in subagents and local agent CLIs.
+Agent Delivery Playbook is a set of skills for AI coding tools. Use a single skill for a specific task, or have a lead agent coordinate requirements, design, implementation, code review, independent testing and release.
 
-## Installation
+## Design
 
-Requires Git, curl, and a POSIX shell on macOS, Linux, or Windows through WSL / Git Bash:
+- **Separate responsibilities.** You confirm the business rules, approve the design and test cases, authorize implementation and decide whether to accept the result. The lead agent reviews the changes and verifies the evidence. Development and testing use independent sessions so the developer's assumptions do not determine the expected result.
+- **Keep handoffs in the project.** The requirement record links the confirmed scope, design, test cases and evidence. A new session can check the current version and resume unfinished work.
+- **Keep the workflow independent of tools and conventions.** The skills define the process. The lead agent can assign work to built-in subagents or local CLIs and read your team's standards as needed. Neither a background scheduler nor a personal rules library is required.
+
+## Choose a skill
+
+| Task | Skill | Main outputs |
+|---|---|---|
+| Clarify business requirements and scope | [requirements-analysis](skills/requirements-analysis/SKILL.md) | Business rules, acceptance scenarios and open decisions |
+| Start or resume delivery from confirmed requirements | [delivery-workflow](skills/delivery-workflow/SKILL.md) | Design and tests for the same revision, implementation, review and test evidence |
+| Verify business behavior and related data | [acceptance-qa](skills/acceptance-qa/SKILL.md) | Per-case results, defects and retest evidence |
+| Document a known problem | [bug-record](skills/bug-record/SKILL.md) | A stable defect ID, reproduction steps and evidence |
+| Investigate a failure | [root-cause-investigation](skills/root-cause-investigation/SKILL.md) | Root cause, triggering conditions and remaining uncertainties |
+| Prepare or execute an authorized release | [release-delivery](skills/release-delivery/SKILL.md) | Artifact and migration checklist, verification results and rollback steps |
+
+For a small fix or a read-only investigation, use only the relevant skill. Commits, pushes, deployments and external messages each require authorization.
+
+## Install with a local agent
+
+Send this request to your local coding tool for the development version. For the latest release, use the [repository root URL](https://github.com/yinghuzhu/agent-delivery-playbook) and request the release channel.
+
+> Install and configure https://github.com/yinghuzhu/agent-delivery-playbook/tree/develop for the current coding tool. Follow the README on that branch. Preserve my existing settings, verify the installed skills and tell me which choices are still open.
+
+**Instructions for the installing agent**
+
+1. **Identify the target.** A bare URL allows inspection. Confirm installation intent before writing. Honor the requested version and host. Check Git, a POSIX shell, symlink support and curl for online installation. Inspect existing skill targets and the checkout before making changes.
+2. **Choose the destination.** Replace `--agent shared` in the selected command below with the appropriate option. Resolve shared symlinks first. Ask for the destination only if it cannot be determined.
+3. **Choose one installation method.** Default to a release unless a version is specified. If the release lacks a requested skill, explain the difference and resolve the channel choice first. Read the installer for the selected version. If the checkout already exists, verify its origin, revision and local changes. Reuse a matching checkout. Do not overwrite conflicting links, change channels or update an existing version without authorization.
+4. **Configure only known choices.** The installer creates missing user configuration. Keep existing fields. Apply explicit executor choices and standards paths as described below. Leave unknown models unselected until delegation. Never copy credentials, replace AGENTS.md or invent a team library.
+5. **Verify and report.** Compare the actual links and readable SKILL.md files against the selected installer's `names` list. Check referenced resources and personal configuration. Report the channel, commit, destination, discovered skills, preserved settings and any unresolved choices. Distinguish file checks from discovery in a new session. Installation alone does not authorize paid probes or project changes.
+
+| Host | Option | Destination |
+|---|---|---|
+| Codex | `--agent codex` | `${CODEX_HOME:-$HOME/.codex}/skills` |
+| Claude Code | `--agent claude` | `~/.claude/skills` |
+| Shared discovery | `--agent shared` | `~/.agents/skills` |
+| Other tools | `--dest "$DEST"` | Set `DEST` to the host's absolute skills directory first. |
+
+## Installation commands
+
+Use macOS, Linux, WSL or Git Bash on Windows. The installer clones into `${XDG_DATA_HOME:-$HOME/.local/share}/agent-delivery-playbook` by default. Keep this checkout in place because the installer links entire skill directories.
+
+**Latest release.** The bootstrap selects the latest annotated `YYYYMMDDNN` tag. The tagged installer determines which skills you get. For example, `2026121201` installs five skills and predates `requirements-analysis`.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/yinghuzhu/agent-delivery-playbook/main/scripts/bootstrap.sh -o /tmp/agent-delivery-playbook-bootstrap.sh && sh /tmp/agent-delivery-playbook-bootstrap.sh install --agent shared
+bootstrap=$(mktemp) &&
+curl -fsSL https://raw.githubusercontent.com/yinghuzhu/agent-delivery-playbook/main/scripts/bootstrap.sh -o "$bootstrap" &&
+sh "$bootstrap" install --agent shared
 ```
 
-Use `--agent shared|codex|claude` to select the shared skills directory or a tool-specific directory. For other tools that support SKILL.md, provide `--dest`. Automatic discovery depends on the target tool. The installer clones into `${XDG_DATA_HOME:-~/.local/share}/agent-delivery-playbook` and creates symbolic links for all six complete skills. Existing entries from another source stop installation; they are not overwritten.
-
-By default, installation selects the latest annotated `YYYYMMDDNN` release tag. It stops if no release exists, without falling back to a branch. The bootstrap downloads the installer from the latest release tag. Use `--ref` to pin a tag or commit; pinned installations do not update automatically. Use `--ref develop` to follow development. `--source` reuses a local repository, and `--checkout` sets the clone location. Moving or deleting the checkout breaks its links.
-
-## Configuration and updates
-
-Personal configuration lives in `${XDG_CONFIG_HOME:-~/.config}/agent-playbook/agents.yaml`. The installer creates it only if absent. Set CLI commands, models, primary choices, and ordered fallbacks there. A project-root `agent-playbook.yaml` can override it. Precedence: current explicit user instructions → project configuration → personal configuration → the skill's default `agents.yaml`. Merge rules are documented in `skills/delivery-workflow/references/agent-selection.md`.
-
-Development, testing, and research share `skills/delivery-workflow/agents.yaml`. `selection.development`, `selection.testing`, `selection.search`, and `selection.review` configure separate primary agents, models, and fallbacks for development, testing, investigation, and independent review. Search and review use separate selections and sessions without inheriting each other's choices. evidence-research has no separate configuration file. Missing research roles in older personal configurations remain unselected and do not affect development or testing.
+**Development channel.** Use the installer from `develop` to get the six skills listed above.
 
 ```sh
-sh "${XDG_DATA_HOME:-$HOME/.local/share}/agent-delivery-playbook/scripts/install.sh" update
+installer=$(mktemp) &&
+curl -fsSL https://raw.githubusercontent.com/yinghuzhu/agent-delivery-playbook/develop/scripts/install.sh -o "$installer" &&
+sh "$installer" install --ref develop --agent shared
 ```
 
-The release channel advances to a newer release tag only when its history descends from the installed commit. The develop channel uses fast-forward updates; pinned versions stay fixed. Local changes or divergent history stop updates. Personal configuration is preserved, and skill links read the updated checkout. Active sessions may need to reload instructions or restart. With a custom checkout location, pass `--checkout` to update.
+**Existing checkout.** Run this from the root of the chosen version to link it directly. This also adds missing links after an update. You manage updates for a manually cloned repository.
 
-## Rules and skills
+```sh
+sh scripts/install.sh install --source "$PWD" --agent shared
+```
 
-All six skills include their workflow rules. They work without personal or project AGENTS.md files or an external standards library. Installation links complete skill directories, preserves user configuration and leaves AGENTS.md untouched. The repository AGENTS.md applies to maintainers here. To add optional project routing, merge the relevant parts of the [example](templates/AGENTS.example.md) while retaining existing instructions.
+## Get started
 
-### Optional engineering standards
+Open a new session in the target project. Check that your tool discovers the skill you need. If it does not, point it to the installed SKILL.md file. Here are two independent requests you can try.
 
-For each topic, consult explicit user instructions, project or module guidance, the top-level `standards` path in the target project's `agent-playbook.yaml`, the project's `standards/` directory, then the personal default. A project can use a single entry such as
+> Use requirements-analysis to clarify order cancellation rules. Read the existing requirements and list the decisions I need to make. Discuss only. Do not write files.
+
+> Use delivery-workflow to resume the confirmed order cancellation requirement. Check the implementation and prepare a detailed design and test cases for my approval before assigning development.
+
+For a read-only configuration check, ask the agent to report the loaded SKILL.md paths, selected executors, applicable standards and their sources. Mark unverified model access explicitly. See the [architecture guide](docs/architecture.en.md).
+
+## Configure executors
+
+- **Executors.** Set personal preferences in `${XDG_CONFIG_HOME:-$HOME/.config}/agent-playbook/agents.yaml`. A project-root `agent-playbook.yaml` can override them. Use candidate IDs from [agents.yaml](skills/delivery-workflow/agents.yaml) for `selection.development` and `selection.testing`. Each role takes a `primary` and an ordered `fallback` list. You can choose interactively before delegation. See the [configuration examples](skills/delivery-workflow/references/agent-selection.md).
+- **Design review.** `delivery.design_review.enabled` defaults to false. When enabled, `selection.review` selects an independent reviewer. The lead agent still reviews the code after implementation.
+
+## Use shared engineering standards
+
+The skills include the delivery rules. Add your own conventions for languages, databases, middleware or testing only where needed. **Choose one entry point** for a given set of rules.
+
+| Where the rules live | How to use them |
+|---|---|
+| Your project already documents them | Reference the file or directory in the project's AGENTS.md. See the [optional routing snippet](templates/AGENTS.example.md). |
+| Your team keeps them in the repository | Put them in `standards/` at the project root, or point to an existing location using the YAML below. |
+| You reuse them across projects | Put them in `${XDG_CONFIG_HOME:-$HOME/.config}/agent-playbook/standards/`. They apply when the project has no rule for that topic. |
+
+For example, if your team keeps its documents in `docs/engineering/`, add a single top-level field to the project-root `agent-playbook.yaml`.
 
 ```yaml
 standards: docs/engineering
 ```
 
-Resolve relative paths from the configuration file. The personal default is `${XDG_CONFIG_HOME:-$HOME/.config}/agent-playbook/standards/`. Files, directories and symlinks work with any layout. Indexes are optional. The agent reads relevant sections on demand. The installer does not parse YAML. With no external standards, use the bundled workflow. If an explicit source fails, pause only dependent work. See [discovery and handoff](skills/delivery-workflow/references/standards-discovery.md).
+Paths resolve from the configuration file. Files, directories and symlinks are supported. A README.md can map tasks to documents, such as schema changes to `database.md`. The index, layout and file names are optional. The agent reads only the relevant sections.
 
-For individual use, copy the entire skill directory. Other skills can consult delivery-workflow when available and include local fallback instructions for their own tasks. Full delivery requires delivery-workflow, available executors and appropriate authorization.
-
-When multiple versions are present, verify the actual SKILL.md path before testing. Run `sh tests/requirements-delivery.sh` from the repository root to check installation and bundled resources. Use the [behavior cases](tests/standards.md) separately to verify the agent’s decisions.
-
-### Default installation
-
-- `requirements-analysis`: business discovery, historical documents, and human confirmation.
-- `delivery-workflow`: design, development, review, independent testing, and human acceptance.
-- `acceptance-qa`: business acceptance and related regression testing.
-- `bug-record`: traceable defect records.
-- `root-cause-investigation`: evidence-based troubleshooting.
-- `release-delivery`: artifacts, releases, verification, and rollback.
-
-Research skill draft: [evidence-research](skills/evidence-research/SKILL.md), with exploration and targeted research modes; see the [review report and test cases](docs/skill-reviews/2026-11-06-evidence-research/review-report.md). This draft is not in the installer list and is not one of the six skills installed by default.
-
-All roles follow project authorization. Installation does not authorize commits, pushes, deployments, or external notifications. Model availability must still be verified during actual task execution.
-
-## Branches and releases
-
-Develop on `develop`, then merge validated changes into `main`. Publish an annotated `YYYYMMDDNN` tag on a verified commit. Creating and pushing release tags requires explicit human authorization. Published tags must not be moved or overwritten. Record the tag, commit SHA, changes, and verification results. Default installation and updates follow release tags rather than main HEAD.
-
-## Continuation and migration
-
-For an ordinary requirement or each subrequirement, the same lead agent normally continues from `requirements-analysis` to `delivery-workflow` in one session. A new session may resume from confirmed documents. Split larger work by business capability, dependencies, and independently testable value; the coordinator owns shared contracts and integration acceptance, while each subrequirement has separate confirmation and authorization.
-
-`delivery.design_review.enabled` defaults to `false` and accepts only a boolean. Explicit instructions override project, personal, and bundled configuration. When enabled, it uses the `selection.review` executor selection; research and design reviews require separate authorization and sessions.
-
-Updating the checkout does not automatically add links to existing installations. To add missing links, set `CHECKOUT` to the absolute path of the updated checkout and `DEST` to the absolute path of the existing skills directory, then run:
+**Optional local link.** To explicitly select your personal library for this project, run the following at the project root on macOS or Linux. This example assumes the default configuration directory, an existing library and no existing `standards` entry.
 
 ```sh
-sh "${CHECKOUT:?}/scripts/install.sh" install --source "$CHECKOUT" --dest "${DEST:?}"
+test -d "$HOME/.config/agent-playbook/standards" &&
+test ! -e standards && test ! -L standards &&
+ln -s "$HOME/.config/agent-playbook/standards" standards
 ```
 
-The installer preserves personal configuration and checks conflicts first. The research draft is not installed.
+Keep machine-specific links out of Git. No link is needed for the personal fallback. Project rules take precedence over personal preferences on the same topic. If an explicit source is broken, only dependent work pauses. See [discovery and precedence](docs/architecture.en.md#how-standards-are-selected).
+
+## Update
+
+For release or development installations in the default location, run the following command. For a custom checkout, run its script with `--checkout` and the checkout path.
+
+```sh
+sh "${XDG_DATA_HOME:-$HOME/.local/share}/agent-delivery-playbook/scripts/install.sh" update
+```
+
+Reload the skills after updating. See [installation and version management](docs/architecture.en.md#installation-and-version-management) for missing links, pinned versions and multiple installations.
